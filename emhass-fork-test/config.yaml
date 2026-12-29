@@ -1,0 +1,37 @@
+name: EMHASS fork test
+description: Test build of the smarthomejunkie EMHASS fork (setup wizard and dark theme). Publishes only emhass_test_ entities.
+url: https://github.com/smarthomejunkie/emhass
+version: "2026.12.29.1"
+slug: emhass_fork_test
+stage: experimental
+arch:
+  - amd64
+  - aarch64
+# Started by hand, so it never runs unnoticed next to the live EMHASS.
+boot: manual
+init: false
+# Closed by default: the live EMHASS uses host port 5000. The sidebar panel does not need it.
+ports:
+  5000/tcp: null
+ports_description:
+  5000/tcp: API and web page (not needed for the sidebar panel)
+# No /share here: EMHASS moves an old /share/config.json into its own folder at start,
+# and that file may belong to the live add-on.
+map:
+  - type: app_config
+    path: /config
+    read_only: false
+homeassistant_api: true
+hassio_role: default
+ingress: true
+ingress_port: 8099
+ingress_stream: true
+panel_icon: mdi:test-tube
+panel_title: EMHASS test
+panel_admin: true
+options: {}
+schema:
+  emhass_api_token: "password?"
+  solcast_api_key: "password?"
+  solcast_rooftop_id: "str?"
+  solar_forecast_kwp: "float?"

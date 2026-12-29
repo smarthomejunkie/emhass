@@ -1,0 +1,13 @@
+configuration:
+  emhass_api_token:
+    name: API token
+    description: Only needed when you open port 5000. The sidebar panel works without it.
+  solcast_api_key:
+    name: Solcast API key
+    description: Only for the Solcast weather forecast method.
+  solcast_rooftop_id:
+    name: Solcast rooftop ID
+    description: Only for the Solcast weather forecast method.
+  solar_forecast_kwp:
+    name: PV peak power in kWp
+    description: Only for the solar.forecast weather forecast method.
