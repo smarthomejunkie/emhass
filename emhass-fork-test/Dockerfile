@@ -1,16 +1,17 @@
-# The released image has the same dependencies as the fork (pyproject.toml is identical),
-# so only the EMHASS source is replaced. That takes seconds instead of a full build.
+# The released image satisfies the dependencies of the fork: since v0.21.0 pyproject.toml only
+# allows a newer cvxpy as well. So only the EMHASS source is replaced, which takes seconds
+# instead of a full build. Any other difference stops the build.
 FROM ghcr.io/davidusb-geek/emhass:v0.21.0
 
-# Commit of smarthomejunkie/emhass to test: feat/setup-wizard, which includes the dark theme.
-ARG FORK_COMMIT=2ff1f9c127ab76f9f3b5dd670b0fbdef32ddabca
+# Commit of smarthomejunkie/emhass to test: the built-in scheduler (issue 1493), on upstream master.
+ARG FORK_COMMIT=65c8123a9364eaaeef5f0c5b49f17c4e8252e5ba
 
 ADD https://github.com/smarthomejunkie/emhass/archive/${FORK_COMMIT}.tar.gz /tmp/fork.tar.gz
 COPY test_entities.py /tmp/test_entities.py
 
 RUN mkdir /tmp/fork \
     && tar -xzf /tmp/fork.tar.gz -C /tmp/fork --strip-components=1 \
-    && cmp /tmp/fork/pyproject.toml /app/pyproject.toml \
+    && sed 's/cvxpy>=1.6.0, <1.11.0/cvxpy>=1.6.0, <1.10.0/' /tmp/fork/pyproject.toml | cmp - /app/pyproject.toml \
     && rm -rf /app/src/emhass \
     && cp -r /tmp/fork/src/emhass /app/src/emhass \
     && cat /tmp/test_entities.py >> /app/src/emhass/retrieve_hass.py \

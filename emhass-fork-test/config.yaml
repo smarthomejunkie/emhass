@@ -1,7 +1,7 @@
 name: EMHASS fork test
-description: Test build of the smarthomejunkie EMHASS fork (setup wizard and dark theme). Publishes only emhass_test_ entities.
+description: Test build of the smarthomejunkie EMHASS fork (built-in scheduler). Publishes only emhass_test_ entities.
 url: https://github.com/smarthomejunkie/emhass
-version: "2026.12.29.1"
+version: "2026.12.29.2"
 slug: emhass_fork_test
 stage: experimental
 arch:
