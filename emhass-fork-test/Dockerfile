@@ -3,8 +3,9 @@
 # instead of a full build. Any other difference stops the build.
 FROM ghcr.io/davidusb-geek/emhass:v0.21.0
 
-# Commit of smarthomejunkie/emhass to test: the built-in scheduler (issue 1493), on upstream master.
-ARG FORK_COMMIT=65c8123a9364eaaeef5f0c5b49f17c4e8252e5ba
+# Commit of smarthomejunkie/emhass to test: hours a load has already run (issue 1536), on the
+# built-in scheduler (issue 1493, PR 1535) and upstream master.
+ARG FORK_COMMIT=c91e91c508652cb7bda75ba4e5a1fe978c96b5da
 
 ADD https://github.com/smarthomejunkie/emhass/archive/${FORK_COMMIT}.tar.gz /tmp/fork.tar.gz
 COPY test_entities.py /tmp/test_entities.py

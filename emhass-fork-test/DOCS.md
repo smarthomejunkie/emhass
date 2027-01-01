@@ -1,6 +1,7 @@
 # EMHASS fork test
 
-Runs the built-in scheduler (issue 1493) from smarthomejunkie/emhass, on top of upstream master,
+Runs the built-in scheduler (issue 1493), which subtracts the hours a device has already run
+(issue 1536), from smarthomejunkie/emhass, on top of upstream master,
 beside a live EMHASS add-on, with the real sensors of this Home Assistant.
 
 What keeps it apart from the live add-on:
