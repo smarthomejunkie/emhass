@@ -1,7 +1,7 @@
 name: EMHASS fork test
 description: Test build of the smarthomejunkie EMHASS fork (scheduler that subtracts hours already run). Publishes only emhass_test_ entities.
 url: https://github.com/smarthomejunkie/emhass
-version: "2027.1.1.2"
+version: "2027.1.1.3"
 slug: emhass_fork_test
 stage: experimental
 arch:

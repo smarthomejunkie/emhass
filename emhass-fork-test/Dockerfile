@@ -1,18 +1,22 @@
-# The released image satisfies the dependencies of the fork: since v0.21.0 pyproject.toml only
-# allows a newer cvxpy as well. So only the EMHASS source is replaced, which takes seconds
-# instead of a full build. Any other difference stops the build.
+# The released image satisfies the dependencies of the fork, except one: since v0.21.0
+# pyproject.toml only allows a newer cvxpy as well and has meteorjson instead of orjson. So
+# only meteorjson is added and the EMHASS source replaced, which takes seconds instead of a
+# full build. Any other difference stops the build.
 FROM ghcr.io/davidusb-geek/emhass:v0.21.0
 
 # Commit of smarthomejunkie/emhass to test: hours a load has already run (issue 1536), on the
-# built-in scheduler (issue 1493, PR 1535) and upstream master.
-ARG FORK_COMMIT=460255bfc6163bbcea778f0b6a5f8c42606a2183
+# built-in scheduler (issue 1493) and upstream master: PR 1544.
+ARG FORK_COMMIT=918743d5538f7ee87f6638bff65546841abd750c
 
 ADD https://github.com/smarthomejunkie/emhass/archive/${FORK_COMMIT}.tar.gz /tmp/fork.tar.gz
 COPY test_entities.py /tmp/test_entities.py
 
 RUN mkdir /tmp/fork \
     && tar -xzf /tmp/fork.tar.gz -C /tmp/fork --strip-components=1 \
-    && sed 's/cvxpy>=1.6.0, <1.11.0/cvxpy>=1.6.0, <1.10.0/' /tmp/fork/pyproject.toml | cmp - /app/pyproject.toml \
+    && uv pip install --no-cache --python /app/.venv/bin/python "meteorjson==3.13.0" \
+    && sed -e 's/cvxpy>=1.6.0, <1.11.0/cvxpy>=1.6.0, <1.10.0/' \
+        -e '/^    # orjson 3.13.0 has/,/^    # imported as orjson/d' \
+        -e 's/"meteorjson>=3.13.0,<4"/"orjson"/' /tmp/fork/pyproject.toml | cmp - /app/pyproject.toml \
     && rm -rf /app/src/emhass \
     && cp -r /tmp/fork/src/emhass /app/src/emhass \
     && cat /tmp/test_entities.py >> /app/src/emhass/retrieve_hass.py \
