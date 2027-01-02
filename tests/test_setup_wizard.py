@@ -5,8 +5,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
-from emhass import web_server
+from emhass import utils, web_server
 
 _NODE = shutil.which("node")
 _JS_PATH = Path("src/emhass/static/setup.js").resolve()
@@ -884,12 +885,33 @@ def test_the_reply_of_a_failed_run_is_read_as_log_lines():
 
 
 def test_the_device_step_explains_the_switching_automation():
-    details = _run("w.STEPS.find(s => s.id === 'device').details")
-    assert "sensor.p_deferrable0" in details["example"]
-    assert "automation" in details["summary"]
+    assert "automation" in _run("w.STEPS.find(s => s.id === 'device').details.summary")
     assert (
         _run("w.STEPS.find(s => s.id === 'device').details.visible({starter_load: false})") is False
     )
+
+
+@pytest.mark.parametrize(
+    ("name", "sensor"),
+    [
+        ("Boiler", "sensor.p_boiler"),
+        ("  EV charger ", "sensor.p_ev_charger"),
+        ("Café / Wärmepumpe", "sensor.p_cafe_warmepumpe"),
+        ("", "sensor.p_deferrable0"),
+        ("   ", "sensor.p_deferrable0"),
+    ],
+)
+def test_the_switching_automation_uses_the_sensor_of_the_entered_name(name, sensor):
+    details = "w.STEPS.find(s => s.id === 'device').details"
+    answers = json.dumps({"starter_load": True, "starter_name": name})
+    example = yaml.safe_load(_run(f"{details}.example({answers})"))
+    assert example["trigger"][0]["entity_id"] == sensor
+    assert f"states('{sensor}')" in example["action"][0]["service"]
+    info = " ".join(_run(f"{details}.info({answers})"))
+    assert f"a sensor called {sensor} with" in info
+    # the sensor EMHASS itself publishes for this name
+    slug = utils.deferrable_load_slugs({"deferrable_load_names": [name]}, 1)[0]
+    assert sensor == f"sensor.p_{slug or 'deferrable0'}"
 
 
 def test_battery_limits_are_validated():

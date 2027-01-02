@@ -231,7 +231,7 @@ const STEPS = [
         tip: "Leave this off to keep the devices already in your settings (they are listed below). You can add or change devices later on the configuration page." },
       { key: "no_devices", label: "I have no devices for EMHASS to schedule", type: "bool", uiOnly: true, rerender: true, visible: (a) => a.has_devices === true && !starterOn(a),
         tip: "A new installation has an example device in its settings, and EMHASS counts its power in every plan. Tick this to plan without any devices. You can add one later." },
-      { key: "starter_name", label: "Name of the device", type: "text", uiOnly: true, optional: true, visible: starterOn,
+      { key: "starter_name", label: "Name of the device", type: "text", uiOnly: true, optional: true, updatesDetails: true, visible: starterOn,
         tip: "A name like Boiler makes EMHASS publish this device as sensor.p_boiler. Leave it empty to keep the numbered sensor, sensor.p_deferrable0." },
       { key: "starter_power", label: "Power of the device", type: "number", uiOnly: true, unit: "W", min: 1, max: 100000, step: 1, visible: starterOn,
         tip: "How much power the device uses while it runs, in watts. A dishwasher is about 2000 W, a 16 A single-phase EV charger about 3700 W." },
@@ -244,12 +244,12 @@ const STEPS = [
     details: {
       visible: starterOn,
       summary: "How does the device switch on and off? (needs one automation)",
-      info: [
-        "EMHASS only makes the plan. It does not switch anything itself. After the plan is published, Home Assistant has a sensor called sensor.p_deferrable0 with the power EMHASS wants right now: 0 when the device must be off, above 0 when it must run. If you give the device a name, the sensor uses it instead (Boiler becomes sensor.p_boiler): put that sensor name in the automation below.",
+      // info and example depend on the name, so they are functions of the answers
+      info: (a) => [
+        `EMHASS only makes the plan. It does not switch anything itself. After the plan is published, Home Assistant has a sensor called ${starterSensor(a.starter_name)} with the power EMHASS wants right now: 0 when the device must be off, above 0 when it must run.`,
         "To act on it, create one automation in Home Assistant that turns your device on or off when that sensor changes. Replace switch.my_device with the switch or plug of your device. The sensor only exists after the first plan is published; the next steps show how that happens.",
       ],
-      example:
-        'alias: "EMHASS: switch the scheduled device"\ntrigger:\n  - platform: state\n    entity_id: sensor.p_deferrable0\naction:\n  - service: >\n      {{ \'homeassistant.turn_on\' if states(\'sensor.p_deferrable0\') | float(0) > 0.1\n         else \'homeassistant.turn_off\' }}\n    target:\n      entity_id: switch.my_device\nmode: single\n',
+      example: (a) => switchAutomationYaml(starterSensor(a.starter_name)),
     },
   },
   {
@@ -555,6 +555,22 @@ function starterSensor(name) {
   const slug = String(name).normalize("NFKD").replace(/[^\x00-\x7f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   return `sensor.p_${slug || "deferrable0"}`;
+}
+
+// The example automation that switches a device on and off with its planned power sensor.
+function switchAutomationYaml(sensor) {
+  return `alias: "EMHASS: switch the scheduled device"
+trigger:
+  - platform: state
+    entity_id: ${sensor}
+action:
+  - service: >
+      {{ 'homeassistant.turn_on' if states('${sensor}') | float(0) > 0.1
+         else 'homeassistant.turn_off' }}
+    target:
+      entity_id: switch.my_device
+mode: single
+`;
 }
 
 function initialAnswers(config) {
@@ -1151,7 +1167,10 @@ if (typeof document !== "undefined") {
     } else {
       input = el("input", { type: "text", id, autocomplete: "off", spellcheck: "false" });
       input.value = value ?? "";
-      input.addEventListener("input", onChange((t) => t.value));
+      input.addEventListener("input", (event) => {
+        state.answers[field.key] = event.target.value;
+        if (field.updatesDetails) updateDetails();
+      });
     }
     const unit = field.unit && field.type === "number" ? el("span", { class: "wizard-unit", text: field.unit }) : null;
     const label = el("label", { for: id, text: field.label });
@@ -1171,6 +1190,23 @@ if (typeof document !== "undefined") {
       }
     }
     return row;
+  }
+
+  // The explanation and example under a step's folded details, for the current answers.
+  function detailsContent(details) {
+    const resolve = (value) => (typeof value === "function" ? value(state.answers) : value);
+    const example = resolve(details.example);
+    return [
+      ...(resolve(details.info) || []).map((paragraph) => el("p", { text: paragraph })),
+      ...(example ? [copyBlock(example, "Automation for Home Assistant (Settings > Automations > Edit in YAML)")] : []),
+    ];
+  }
+
+  // Redraws only the details, so the field being typed in keeps its focus.
+  function updateDetails() {
+    const body = document.getElementById("wizard-details-body");
+    const step = visibleSteps(state.answers, state.config)[state.index];
+    if (body && step.details) body.replaceChildren(...detailsContent(step.details));
   }
 
   function reviewTable() {
@@ -1255,10 +1291,8 @@ if (typeof document !== "undefined") {
       content.push(...extra);
     }
     if (step.details && (!step.details.visible || step.details.visible(state.answers))) {
-      const { summary, info = [], example } = step.details;
-      const body = info.map((paragraph) => el("p", { text: paragraph }));
-      if (example) body.push(copyBlock(example, "Automation for Home Assistant (Settings > Automations > Edit in YAML)"));
-      content.push(el("details", { class: "wizard-details" }, [el("summary", { text: summary }), ...body]));
+      const body = el("div", { id: "wizard-details-body" }, detailsContent(step.details));
+      content.push(el("details", { class: "wizard-details" }, [el("summary", { text: step.details.summary }), body]));
     }
     if (step.link) {
       content.push(
