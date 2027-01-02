@@ -5,8 +5,8 @@
 FROM ghcr.io/davidusb-geek/emhass:v0.21.0
 
 # Commit of smarthomejunkie/emhass to test: hours a load has already run (issue 1536), on the
-# built-in scheduler (issue 1493) and upstream master: PR 1544.
-ARG FORK_COMMIT=918743d5538f7ee87f6638bff65546841abd750c
+# built-in scheduler (issue 1493) and upstream master: PR 1544. Also the wizard texts of issue 1545.
+ARG FORK_COMMIT=0c90997cc8f512ab692dc22dd8cd85213815a3ff
 
 ADD https://github.com/smarthomejunkie/emhass/archive/${FORK_COMMIT}.tar.gz /tmp/fork.tar.gz
 COPY test_entities.py /tmp/test_entities.py
